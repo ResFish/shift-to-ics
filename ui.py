@@ -2,7 +2,7 @@ import calendar
 import os
 from datetime import datetime
 
-from PyQt5.QtCore import Qt, QPropertyAnimation, QEasingCurve, QThread, pyqtSignal
+from PyQt5.QtCore import Qt, QPropertyAnimation, QEasingCurve, QThread, pyqtSignal, QTimer
 from PyQt5.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -27,10 +27,12 @@ from PyQt5.QtWidgets import (
 
 from main import (
     export_to_ics,
+    load_config,
     load_shifts,
     normalize_time,
     parse_shift_time,
     recognize_schedule,
+    save_config,
     save_shifts,
 )
 
@@ -74,12 +76,13 @@ class OcrWorker(QThread):
     finished_ok = pyqtSignal(list)
     failed = pyqtSignal(str)
 
-    def __init__(self, image_path: str, target_name: str, year: int, month: int):
+    def __init__(self, image_path: str, target_name: str, year: int, month: int, api_key: str):
         super().__init__()
         self.image_path = image_path
         self.target_name = target_name
         self.year = year
         self.month = month
+        self.api_key = api_key
 
     def run(self):
         try:
@@ -88,10 +91,111 @@ class OcrWorker(QThread):
                 self.target_name,
                 hint_year=self.year,
                 hint_month=self.month,
+                api_key=self.api_key,
             )
             self.finished_ok.emit(rows)
         except Exception as e:
             self.failed.emit(str(e))
+
+
+class ApiConfigDialog(QDialog):
+    def __init__(self, current_key: str = "", current_name: str = "", first_run: bool = False, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("首次設定 Gemini API" if first_run else "API 設定")
+        self.setFixedSize(410, 250)
+        self.setStyleSheet("""
+            QDialog {
+                background-color: #161618;
+                color: #F5F5F7;
+                font-family: "Microsoft JhengHei UI", "Segoe UI", sans-serif;
+            }
+            QLabel { color: #F5F5F7; font-size: 13px; }
+            QLabel#hint { color: #AEAEB2; font-size: 12px; }
+            QLineEdit {
+                background-color: #242426;
+                color: #FFFFFF;
+                border: 1px solid #3A3A3C;
+                border-radius: 10px;
+                padding: 7px 10px;
+                font-size: 13px;
+            }
+            QLineEdit:focus { border: 1px solid #0A84FF; }
+            QPushButton {
+                background-color: #0A84FF;
+                color: #FFFFFF;
+                border-radius: 12px;
+                padding: 8px 16px;
+                font-size: 13px;
+                font-weight: bold;
+            }
+            QPushButton:hover { background-color: #3399FF; }
+            QPushButton#cancel { background-color: #2C2C2E; color: #D1D1D6; }
+            QPushButton#cancel:hover { background-color: #3A3A3C; }
+        """)
+
+        layout = QVBoxLayout(self)
+        layout.setSpacing(10)
+
+        hint_text = (
+            "請貼上 Google AI Studio 申請的 Gemini API Key。\n"
+            "儲存後會自動記住，之後打開程式不用再填。"
+        )
+        lbl_hint = QLabel(hint_text)
+        lbl_hint.setObjectName("hint")
+        lbl_hint.setWordWrap(True)
+        layout.addWidget(lbl_hint)
+
+        link = QLabel('<a href="https://aistudio.google.com/apikey" style="color:#64B5FF;">點此開啟 Google AI Studio 取得免費 API Key</a>')
+        link.setOpenExternalLinks(True)
+        layout.addWidget(link)
+
+        row_key = QHBoxLayout()
+        row_key.addWidget(QLabel("API Key："))
+        self.in_key = QLineEdit(current_key)
+        self.in_key.setPlaceholderText("例如 AIzaSy...")
+        self.in_key.setEchoMode(QLineEdit.Password)
+        row_key.addWidget(self.in_key)
+        layout.addLayout(row_key)
+
+        row_name = QHBoxLayout()
+        row_name.addWidget(QLabel("預設人名："))
+        self.in_name = QLineEdit(current_name)
+        self.in_name.setPlaceholderText("選填，可留空")
+        row_name.addWidget(self.in_name)
+        layout.addLayout(row_name)
+
+        self.chk_show = QCheckBox("顯示 API Key")
+        self.chk_show.setStyleSheet("color: #AEAEB2; font-size: 12px;")
+        self.chk_show.toggled.connect(
+            lambda checked: self.in_key.setEchoMode(QLineEdit.Normal if checked else QLineEdit.Password)
+        )
+        layout.addWidget(self.chk_show)
+
+        btn_row = QHBoxLayout()
+        btn_cancel = QPushButton("稍後再填" if first_run else "取消")
+        btn_cancel.setObjectName("cancel")
+        btn_cancel.setAutoDefault(False)
+        btn_cancel.setDefault(False)
+        btn_cancel.clicked.connect(self.reject)
+
+        btn_ok = QPushButton("儲存並開始" if first_run else "儲存")
+        btn_ok.setDefault(True)
+        btn_ok.setAutoDefault(True)
+        btn_ok.clicked.connect(self._on_save)
+
+        btn_row.addStretch()
+        btn_row.addWidget(btn_cancel)
+        btn_row.addWidget(btn_ok)
+        layout.addLayout(btn_row)
+
+    def _on_save(self):
+        if not self.in_key.text().strip():
+            QMessageBox.warning(self, "尚未填入 Key", "請先貼上 Gemini API Key。")
+            return
+        self.accept()
+
+    def get_values(self):
+        return self.in_key.text().strip(), self.in_name.text().strip()
 
 
 class ShiftSettingsDialog(QDialog):
@@ -151,7 +255,7 @@ class ShiftSettingsDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(10)
 
-        tip = QLabel("雙擊儲存格即可修改（24 小時制免冒號，例如 0700、1230、2300）")
+        tip = QLabel("雙擊儲存格即可修改（24 小時制免冒號，例如 1500、2130、2300）")
         layout.addWidget(tip)
 
         self.table = QTableWidget(0, 3)
@@ -574,10 +678,12 @@ class ShiftApp(QMainWindow):
         self.resize(860, 880)
         self.setAcceptDrops(True)
 
+        cfg = load_config()
+        self.api_key = cfg["api_key"]
+        self.target_name = cfg["target_name"]
         self.shifts_dict = load_shifts()
         self.image_path = None
         self.event_title = "班"
-        self.target_name = os.getenv("TARGET_NAME", "")
         self.events_map = {}
         self.ocr_worker = None
 
@@ -646,6 +752,9 @@ class ShiftApp(QMainWindow):
 
         self.init_ui()
         self.render_calendar()
+
+        if not self.api_key:
+            QTimer.singleShot(150, lambda: self.open_api_settings(first_run=True))
 
     def init_ui(self):
         central = QWidget()
@@ -744,6 +853,11 @@ class ShiftApp(QMainWindow):
         self.lbl_status = QLabel("就緒：請拖曳或點擊選擇班表圖片")
         self.lbl_status.setStyleSheet("color: #AEAEB2; font-size: 13px;")
 
+        self.btn_api = QPushButton("API 設定")
+        self.btn_api.setProperty("class", "pill")
+        self.btn_api.setMinimumHeight(36)
+        self.btn_api.clicked.connect(lambda: self.open_api_settings(first_run=False))
+
         self.btn_shifts = QPushButton("班別設定")
         self.btn_shifts.setProperty("class", "pill")
         self.btn_shifts.setMinimumHeight(36)
@@ -761,10 +875,28 @@ class ShiftApp(QMainWindow):
         self.btn_export.setEnabled(False)
 
         bottom_bar.addWidget(self.lbl_status, 1)
+        bottom_bar.addWidget(self.btn_api)
         bottom_bar.addWidget(self.btn_shifts)
         bottom_bar.addWidget(self.btn_clear)
         bottom_bar.addWidget(self.btn_export)
         main_layout.addWidget(bottom_frame)
+
+    def open_api_settings(self, first_run: bool = False) -> bool:
+        dlg = ApiConfigDialog(
+            current_key=self.api_key,
+            current_name=self.target_name,
+            first_run=first_run,
+            parent=self,
+        )
+        if dlg.exec_() != QDialog.Accepted:
+            return False
+
+        key, name = dlg.get_values()
+        self.api_key = key
+        self.target_name = name
+        save_config(key, name)
+        self.lbl_status.setText("已儲存 API 設定，之後啟動可直接使用")
+        return True
 
     def open_shift_settings(self):
         missing_codes = [
@@ -814,6 +946,10 @@ class ShiftApp(QMainWindow):
             self.prompt_and_start_ocr(path)
 
     def prompt_and_start_ocr(self, path: str):
+        if not self.api_key:
+            if not self.open_api_settings(first_run=True):
+                return
+
         filename = os.path.basename(path)
         dlg = PreOcrDialog(
             filename=filename,
@@ -833,11 +969,13 @@ class ShiftApp(QMainWindow):
         self.display_month = m
         self.image_path = path
 
+        save_config(self.api_key, self.target_name)
+
         self.lbl_file.setText(f"辨識中：{filename}（對象：{name or '單人表'}）")
         self.lbl_status.setText("正在呼叫 Gemini 辨識班表，請稍候...")
         self.drop_zone.setEnabled(False)
 
-        self.ocr_worker = OcrWorker(path, name, y, m)
+        self.ocr_worker = OcrWorker(path, name, y, m, self.api_key)
         self.ocr_worker.finished_ok.connect(self._on_ocr_success)
         self.ocr_worker.failed.connect(self._on_ocr_failed)
         self.ocr_worker.start()

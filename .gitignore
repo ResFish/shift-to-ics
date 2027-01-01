@@ -1,8 +1,9 @@
-.env
+config.json
 shifts.json
+.env
+*.ics
 venv/
 __pycache__/
 build/
 dist/
 *.spec
-*.ics

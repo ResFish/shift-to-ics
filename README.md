@@ -4,79 +4,26 @@
 
 ---
 
-## 功能特色
+## 快速開始（免安裝，推薦）
 
-- **無帳號門檻**：不需綁定 iCloud 帳號或 App 專用密碼，統一匯出標準 UTF-8 `.ics` 檔案。
-- **先確認再辨識**：拖曳圖片後先設定「人名、行程名稱（預設：`班`）、參考年月」，只需呼叫一次 API。
-- **防漏日期檢查**：辨識後自動檢查日期區間，缺漏的日期會補進清單並標示「未辨識」，避免遺漏。
-- **內建班別設定視窗**：點擊底部「**班別設定**」即可新增、修改、刪除代號對應時間，自動寫入 `shifts.json` 並即時套用到月曆上所有同代號日期。
-- **免打冒號時間輸入**：支援直接輸入 `1500`、`2130`、`2300`（也相容 `15:00` 格式），系統會自動換算工時並轉為標準格式匯出。
-- **跨夜班自動處理**：匯出 `.ics` 時若下班時間早於上班時間（例如 `23:00-07:00`），結束日期自動 `+1 天`。
-- **完整月曆操作**：
-  - 左鍵點擊格子：新增或修改單日班別與時間
-  - 右鍵點擊格子：移除該日行程
-  - 自動計算並顯示當月總工時
-  - 對話框皆支援 **Enter 鍵直接確認／儲存**
-
----
-
-## 檔案結構
-
-```text
-排班器/
-├── main.py                  # 核心邏輯（Gemini 辨識、時間正規化、防漏日期補齊、匯出 .ics）
-├── ui.py                    # PyQt5 圖形介面與子視窗
-├── shifts.example.json      # 班別代號對照表範例
-├── .env.example             # 環境變數範例
-├── .gitignore
-├── requirements.txt
-└── README.md
-```
-
----
-
-## 安裝與設定
-
-### 1. 安裝套件
-
-建議使用虛擬環境：
-
-```powershell
-python -m venv venv
-.\venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-### 2. 設定 Gemini API Key
-
-1. 到 [Google AI Studio](https://aistudio.google.com/) 申請一組免費的 Gemini API Key。
-2. 將 `.env.example` 複製一份並改名為 `.env`。
-3. 填入你的 API Key（`TARGET_NAME` 可留空，或填入預設姓名）：
-
-```env
-GEMINI_API_KEY=你的_API_Key
-TARGET_NAME=
-```
-
-### 3. 設定班別對照表（選用）
-
-將 `shifts.example.json` 複製改名為 `shifts.json`，或直接啟動程式後點擊右下角「**班別設定**」新增即可（程式會自動建立並儲存 `shifts.json`）。
+1. 到 **[Releases](https://github.com/Lindyy06/shift-to-ics/releases)** 頁面下載最新的 **`排班器.exe`**。
+2. 執行 **`排班器.exe`**（若 Windows 跳出藍框警告，點「**其他資訊 → 仍要執行**」）。
+3. **首次啟動**會自動跳出「API 設定」視窗：
+   - 到 [Google AI Studio](https://aistudio.google.com/apikey) 取得免費的 Gemini API Key。
+   - 貼上 Key 並按「**儲存並開始**」。
+   - 之後打開程式不用重填。
 
 ---
 
 ## 使用方式
 
-1. 執行程式：
-   ```powershell
-   python main.py
-   ```
-2. **拖曳圖片**到上方虛線區塊，或點擊區塊選擇檔案（支援 `.png`、`.jpg`、`.jpeg`、`.webp`）。
-3. 在彈出的視窗確認 **人名**、**行程名稱**（預設為「班」）、**參考年月**，按 Enter 或點擊「**開始辨識**」。
-4. 辨識完成後：
+1. **拖曳圖片**到上方虛線區塊，或點擊區塊選擇檔案（支援 `.png`、`.jpg`、`.jpeg`、`.webp`）。
+2. 在彈出的視窗確認 **人名**、**行程名稱**（預設為「班」）、**參考年月**，按 Enter 或點擊「**開始辨識**」。
+3. 辨識完成後：
    - **藍色**：已辨識出時間的上班日
-   - **橘色**：有辨識到代號但缺少時間（可點「**班別設定**」一次補齊所有同代號日期）
+   - **橘色**：有辨識到代號但缺少時間（點底部「**班別設定**」可一次補齊所有同代號日期）
    - **灰色**：休假或未辨識
-5. 確認無誤後點擊「**匯出 .ics 檔**」。
+4. 確認無誤後點擊「**匯出 .ics 檔**」。
 
 ---
 
@@ -84,13 +31,43 @@ TARGET_NAME=
 
 1. 將匯出的 `.ics` 檔透過 AirDrop、LINE 或「檔案」App 傳到 iPhone。
 2. 直接點擊該 `.ics` 檔案，iOS 會跳出系統預覽畫面。
-3. 選擇要放入的行事曆分類，點擊「**全部加入**」即可完成匯入。
+3. 選擇要放入的行事曆分類，點擊「**全部加入**」完成匯入。
+   - 備註：若無法成功匯入則直接將 `.ics` 檔拖進行事曆即可。
 
-> **備註**：iOS 行事曆不支援由 `.ics` 檔案指定行程顏色，顏色會直接跟隨匯入時所選的行事曆分類。
+---
+
+## 簡介
+
+這是一個將排班表圖片轉為 `.ics` 行事曆的桌面工具，主要針對台灣常見的紙本／拍照班表（電腦印刷姓名、手寫日期、班別代號混用）設計。
+
+- **降低手寫誤判與漏班**：辨識時會以星期交叉核對日期，並自動補齊缺漏的日期區間（標示為未辨識），避免直接漏掉某一天。
+- **班別代號批次套用**：遇到只有代號沒有時間的格子（如 `早8`、`晚8`），在「班別設定」填寫一次即可套用到整張月曆的同代號日期。
+- **無帳號門檻、本機執行**：不需綁定 Google 或 iCloud 帳號，也不經過第三方伺服器；只需自備免費的 Gemini API Key，設定檔僅儲存在本機。
+- **免安裝環境**：提供打包好的 `.exe`，首次開啟貼上 API Key 即可使用，不需安裝 Python 或手動編輯 `.env`。
+
+---
+
+## 開發者／自行執行原始碼
+
+```powershell
+git clone [https://github.com/Lindyy06/shift-to-ics.git](https://github.com/Lindyy06/shift-to-ics.git)
+cd shift-to-ics
+python -m venv venv
+.\venv\Scripts\activate
+pip install -r requirements.txt
+python main.py
+```
+
+打包成單一執行檔：
+
+```powershell
+pip install pyinstaller
+pyinstaller -F -w -n 排班器 main.py
+```
 
 ---
 
 ## 注意事項
 
-- 請勿將 `.env`、`shifts.json` 與含有個人資訊的 `.ics` 檔案上傳至公開平台（已於 `.gitignore` 中排除）。
+- 程式產生的 `config.json`（個人 API Key）、`shifts.json`（個人班別）與匯出的 `*.ics` 皆已列入 `.gitignore`，請勿手動公開分享。
 - 預設使用 `gemini-3.5-flash-lite` 模型，一般個人每月辨識用量通常在免費額度內。

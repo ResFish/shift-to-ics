@@ -17,6 +17,44 @@ TAIPEI_TZ = ZoneInfo("Asia/Taipei")
 OFF_KEYWORDS = {"X", "OFF", "休", "排休", "例", "例休", "公", "公休", ""}
 
 
+def get_app_dir() -> str:
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+CONFIG_PATH = os.path.join(get_app_dir(), "config.json")
+SHIFTS_PATH = os.path.join(get_app_dir(), "shifts.json")
+
+
+def load_config(path: str = CONFIG_PATH) -> dict:
+    data = {"api_key": "", "target_name": ""}
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            if isinstance(saved, dict):
+                data["api_key"] = str(saved.get("api_key", "")).strip()
+                data["target_name"] = str(saved.get("target_name", "")).strip()
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    if not data["api_key"]:
+        data["api_key"] = os.getenv("GEMINI_API_KEY", "").strip()
+    if not data["target_name"]:
+        data["target_name"] = os.getenv("TARGET_NAME", "").strip()
+    return data
+
+
+def save_config(api_key: str, target_name: str = "", path: str = CONFIG_PATH) -> None:
+    data = {
+        "api_key": str(api_key or "").strip(),
+        "target_name": str(target_name or "").strip(),
+    }
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+
 def normalize_time(val: str) -> str:
     raw = str(val or "").strip().replace("：", ":")
     if not raw:
@@ -31,14 +69,17 @@ def normalize_time(val: str) -> str:
     return raw
 
 
-def load_shifts(path="shifts.json") -> dict:
+def load_shifts(path: str = SHIFTS_PATH) -> dict:
     if not os.path.exists(path):
         return {}
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return {}
 
 
-def save_shifts(shifts_dict: dict, path="shifts.json") -> None:
+def save_shifts(shifts_dict: dict, path: str = SHIFTS_PATH) -> None:
     with open(path, "w", encoding="utf-8") as f:
         json.dump(shifts_dict, f, ensure_ascii=False, indent=2)
 
@@ -68,16 +109,17 @@ def recognize_schedule(
     target_name: str,
     hint_year: int = None,
     hint_month: int = None,
+    api_key: str = None,
 ) -> list:
     now = datetime.now()
     y = hint_year or now.year
     m = hint_month or now.month
 
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise ValueError("請先在 .env 中設定 GEMINI_API_KEY")
+    key = (api_key or "").strip() or load_config().get("api_key", "")
+    if not key:
+        raise ValueError("尚未設定 Gemini API Key，請先點擊右下角「API 設定」填入。")
 
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(api_key=key)
     img = Image.open(image_path)
 
     prompt = f"""
