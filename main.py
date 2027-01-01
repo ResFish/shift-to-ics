@@ -5,8 +5,6 @@ import sys
 import uuid
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
-
-from dotenv import load_dotenv
 from google import genai
 from PIL import Image
 from PyQt5.QtWidgets import QApplication
