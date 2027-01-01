@@ -9,8 +9,6 @@ from google import genai
 from PIL import Image
 from PyQt5.QtWidgets import QApplication
 
-load_dotenv()
-
 TAIPEI_TZ = ZoneInfo("Asia/Taipei")
 OFF_KEYWORDS = {"X", "OFF", "休", "排休", "例", "例休", "公", "公休", ""}
 
