@@ -50,7 +50,7 @@
 ## 開發者／自行執行原始碼
 
 ```powershell
-git clone https://github.com/Lindyy06/shift-to-ics.git
+git clone https://github.com/ResFish/shift-to-ics.git
 cd shift-to-ics
 python -m venv venv
 .\venv\Scripts\activate
