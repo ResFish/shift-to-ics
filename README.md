@@ -4,10 +4,10 @@
 
 ---
 
-## 快速開始（免安裝，推薦）
+## 快速開始
 
-1. 到 **[Releases](https://github.com/Lindyy06/shift-to-ics/releases)** 頁面下載最新的 **`排班器.exe`**。
-2. 執行 **`排班器.exe`**（若 Windows 跳出藍框警告，點「**其他資訊 → 仍要執行**」）。
+1. 到 **[Releases](https://github.com/Lindyy06/shift-to-ics/releases)** 頁面下載最新的 **`.exe`**。
+2. 執行 **`.exe` 檔案**（若 Windows 跳出藍框警告，點「**其他資訊 → 仍要執行**」）。
 3. **首次啟動**會自動跳出「API 設定」視窗：
    - 到 [Google AI Studio](https://aistudio.google.com/apikey) 取得免費的 Gemini API Key。
    - 貼上 Key 並按「**儲存並開始**」。
@@ -50,21 +50,13 @@
 ## 開發者／自行執行原始碼
 
 ```powershell
-git clone [https://github.com/Lindyy06/shift-to-ics.git](https://github.com/Lindyy06/shift-to-ics.git)
+git clone https://github.com/Lindyy06/shift-to-ics.git
 cd shift-to-ics
 python -m venv venv
 .\venv\Scripts\activate
 pip install -r requirements.txt
 python main.py
 ```
-
-打包成單一執行檔：
-
-```powershell
-pip install pyinstaller
-pyinstaller -F -w -n 排班器 main.py
-```
-
 ---
 
 ## 注意事項
